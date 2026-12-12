@@ -1,6 +1,6 @@
 # Installation · 安装与卸载
 
-[English home](../README.md) · [中文主页](../README.zh-CN.md) · [使用指南](usage.md)
+[中文主页](../README.md) · [English](../README.en.md) · [使用指南](usage.md)
 
 ## Requirements · 环境检查
 
@@ -17,12 +17,12 @@ Use Node.js 24+ and a recent Codex CLI. Sign in to the account whose local conve
 
 ## GitHub
 
-Replace `OWNER` with the repository owner. For the exact release, keep `--ref v0.3.1` after the tag has been published. Omit it to track the default branch.
+Keep `--ref v0.3.1` to install that release. Omit it to track the default branch.
 
-把 `OWNER` 改为实际仓库所有者。以下命令适用于已发布 v0.3.1 标签的仓库。若希望跟随默认分支，去掉 `--ref v0.3.1`。与下面 ZIP 方式二选一。
+以下命令安装 v0.3.1。若希望跟随默认分支，去掉 `--ref v0.3.1`。与下面 ZIP 方式二选一。
 
 ```sh
-codex plugin marketplace add OWNER/codex-history-graph --ref v0.3.1
+codex plugin marketplace add guozheng-git/codex-history-graph --ref v0.3.1
 codex plugin add codex-history-graph@history-graph
 codex plugin list --marketplace history-graph --json
 ```

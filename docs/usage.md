@@ -1,6 +1,6 @@
 # Using the graph · 使用指南
 
-[English home](../README.md) · [中文主页](../README.zh-CN.md) · [Installation](installation.md)
+[中文主页](../README.md) · [English](../README.en.md) · [Installation](installation.md)
 
 ## First branch · 第一次分支
 

@@ -18,7 +18,7 @@ The check cannot establish that a future GitHub URL is reachable, that a desktop
 
 ## Publish
 
-1. Put the repository in its own GitHub project. Keep the hidden `.agents` and `.github` directories. Confirm the copyright notice in LICENSE and replace `OWNER/codex-history-graph` in both READMEs and the installation guide with the public repository slug when known.
+1. Put the repository in its own GitHub project. Keep the hidden `.agents` and `.github` directories. Confirm the copyright notice in LICENSE and check the repository name in both READMEs and the installation guide.
 2. Inspect `git ls-files` and release contents for secrets and personal paths. The poster and animation use only synthetic data. Regenerate them on macOS with `swift scripts/render-demo.swift`.
 3. Confirm the plugin, package manifests, MCP versions, native version and changelog agree. Tag the verified commit. Publish the branch and tag to the intended GitHub project, then create a release from the tag.
 4. Produce a source ZIP with the marketplace manifest at the expected location.
@@ -33,4 +33,4 @@ git archive --format=zip --prefix=codex-history-graph-0.3.1/ -o ../codex-history
 
 验证脚本只测试已提交的 HEAD。它创建临时 Git 镜像和独立用户配置，验证安装后移走下载源码仍能工作。使用 `--swift` 还可在 macOS 检查悬浮窗编译与本机签名。使用 `--local` 可验证本地目录安装。脚本不会发布代码，也不依赖真实账户历史。
 
-发布时保留隐藏目录，确认许可证和署名，按需要把安装示例中的 OWNER 改成真实仓库所有者。发布分支和对应版本标签后，使用真实 GitHub 地址复测。若修改了源码或文档，先重新验证新提交，再为该提交创建合适的发布标签。不要把用户数据、日志、Swift 缓存或本地编译的应用一起上传。
+发布时保留隐藏目录，确认许可证和署名，核对安装示例中的仓库地址。发布分支和对应版本标签后，使用真实 GitHub 地址复测。若修改了源码或文档，先重新验证新提交，再为该提交创建合适的发布标签。不要把用户数据、日志、Swift 缓存或本地编译的应用一起上传。
