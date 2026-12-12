@@ -47,10 +47,14 @@ export async function createApp({ demo = false, port = 0, dataDir = dataRoot(), 
         if (!equalToken(req.headers['x-graph-token'])) return json(res, 401, { error: '请从插件重新打开图谱' });
         if (req.method === 'GET' && url.pathname === '/api/status') return json(res, 200, { demo, version, pid: process.pid, connected: !!rpc.info });
         if (req.method === 'GET' && url.pathname === '/api/catalog') {
-          const index=await catalog.get(url.searchParams.has('force'));
+          const force=url.searchParams.has('force');
+          const index=await service.searchable(await catalog.get(force),force);
           return json(res,200,{...index,focus});
         }
-        if (req.method === 'GET' && url.pathname === '/api/threads') return json(res, 200, await service.list({ archived: url.searchParams.get('archived') === 'true', cursor: url.searchParams.get('cursor') }));
+        if (req.method === 'GET' && url.pathname === '/api/threads') {
+          const page=await service.list({ archived: url.searchParams.get('archived') === 'true', cursor: url.searchParams.get('cursor') });
+          return json(res,200,await service.searchable(page));
+        }
         if (req.method === 'GET' && url.pathname === '/api/graph') return json(res, 200, await service.graph(textValue(url.searchParams.get('threadId'), '会话 ID')));
         if (req.method === 'GET' && url.pathname === '/api/consistency') return json(res, 200, await service.consistency(textValue(url.searchParams.get('threadId'), '会话 ID'), textValue(url.searchParams.get('turnId'), '轮次 ID')));
 

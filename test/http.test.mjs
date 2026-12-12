@@ -21,6 +21,16 @@ test('HTTP flow: local authorization, real DAG endpoints, rename, archive, fork 
   assert.equal((await request('open',{threadId:'demo-main'})).value.demo,true);
   assert.equal((await request('catalog')).value.focus.threadId,'demo-main');
   assert.equal((await request('label',{id:'demo-main:turn-1',label:'导航入口'})).status,200);
+  const titles=async path=>(await request(path)).value.threads.flatMap(t=>t.customNodes||[]);
+  assert.deepEqual(await titles('catalog'),[{id:'demo-main:turn-1',label:'导航入口'}]);
+  await request('label',{id:'demo-main:turn-1',label:''});
+  assert.deepEqual(await titles('catalog'),[]);
+  await request('label',{id:'demo-main:turn-1',label:'导航入口'});
+  await request('label',{id:'demo-branch:turn-5',label:'流程图'});
+  await request('archive',{threadId:'demo-branch',archived:true});
+  assert.deepEqual(await titles('threads?archived=true'),[{id:'demo-branch:turn-5',label:'流程图'}]);
+  assert.deepEqual(await titles('catalog'),[{id:'demo-main:turn-1',label:'导航入口'}]);
+  await request('archive',{threadId:'demo-branch',archived:false});
   const graph = await request('graph?threadId=demo-main'); assert.equal(graph.value.nodes.length, 5); assert.equal(graph.value.nodes[0].label,"导航入口");
   assert.equal((await request('reference', { threadId: 'demo-main', from: 'demo-main:turn-4', to: 'demo-main:turn-1' })).status, 400);
   const params = { threadId: 'demo-main', turnId: 'turn-2', requestId: 'http-fork' };

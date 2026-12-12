@@ -65,7 +65,7 @@ input,.action{border:1px solid var(--edge);background:var(--paper);padding:7px 1
 .primary:hover{background:var(--accent);color:var(--paper)}
 #content{overflow-wrap:anywhere}
 .row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row small{flex:none;margin-left:auto}
+.row small{flex:none;margin-left:auto;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 ul{padding-left:18px;font-size:12px}
 .project .name{font-size:14px;color:var(--ink);font-weight:550}
 .project .dot{background:var(--route);border:none}

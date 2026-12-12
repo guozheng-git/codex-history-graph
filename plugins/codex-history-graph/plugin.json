@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "codex-history-graph",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "在 Codex 侧栏或 macOS 悬浮窗中浏览全部本机会话，按轮次导航、分支和检查文件变化。",
   "extensions": {
     "com.openai": {

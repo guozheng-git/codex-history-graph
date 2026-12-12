@@ -1,16 +1,21 @@
-// Directory grouping is structural only. It never creates context edges.
+const parts=path=>(path||'').split(/[\\/]/).filter(Boolean);
+export const projectKey=t=>t?.projectName && t.projectId?'project:'+t.projectId:'dir:'+(t?.cwd||'');
+const projectLabel=t=>t.projectName || parts(t.cwd).at(-1) || '其他会话';
+
+// Project grouping is structural only. It never creates context edges.
 export function overview(threads) {
   const groups=new Map(), nodes=[], edges=[];
   for(const t of threads){
-    const path=t.cwd || '';
-    if(!groups.has(path))groups.set(path,[]);
-    groups.get(path).push(t);
+    const id=projectKey(t);
+    if(!groups.has(id))groups.set(id,[]);
+    groups.get(id).push(t);
   }
-  const name=path=>path.split('/').filter(Boolean).at(-1)||'其他会话';
-  const labels=[...groups.keys()].map(name);
-  for(const [path,items] of groups){
-    const id='dir:'+path;
-    const label=labels.filter(n=>n===name(path)).length>1?path.split('/').slice(-2).join('/'):name(path);
+  const labels=[...groups.values()].map(items=>projectLabel(items[0]));
+  for(const [id,items] of groups){
+    const first=items[0], name=projectLabel(first);
+    const path=[...new Set(items.map(t=>t.cwd).filter(Boolean))].join('\n');
+    const label=!first.projectName && first.cwd && labels.filter(n=>n===name).length>1
+      ? parts(first.cwd).slice(-2).join('/') : name;
     nodes.push({id,label,project:true,count:items.length,path});
     for(const t of items){
       nodes.push({id:t.id,label:t.name,session:t,group:id});
@@ -19,6 +24,29 @@ export function overview(threads) {
   }
   return {nodes,edges,threads,overview:true};
 }
+
+const normalized=value=>(value||'').normalize('NFKC').trim().toLowerCase();
+export function searchCatalog(threads,query,loaded=[]) {
+  const q=normalized(query), matches=value=>normalized(value).includes(q);
+  const hits=[], seen=new Set(), visible=new Map(threads.map(t=>[t.id,t]));
+  for(const node of loaded){
+    const session=visible.get(node.threadId);
+    if(!session || (q ? ![node.label,node.user,node.preview].some(matches) : !node.favorite))continue;
+    hits.push({session,node});
+    seen.add(node.id);
+  }
+  if(q)for(const session of threads){
+    for(const node of session.customNodes || []){
+      if(!seen.has(node.id) && matches(node.label))hits.push({session,node});
+    }
+  }
+  for(const session of threads){
+    const project=projectLabel(session);
+    if(!q || [session.name,project,session.cwd].some(matches))hits.push({session,project});
+  }
+  return hits;
+}
+
 export function overviewLayout(graph,folds,width){
   const positions=new Map(), parents=new Map(),children=new Map();
   const count=graph.nodes.filter(n=>n.project).length;

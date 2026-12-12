@@ -1,6 +1,6 @@
 import {layout,edgePath,titleFor,findText} from './layout.js';
 
-import {overview,overviewLayout,groupPath} from './overview.js';
+import {overview,overviewLayout,groupPath,projectKey,searchCatalog} from './overview.js';
 const embedded=window.graphBridge;
 const panel=window.webkit?.messageHandlers?.historyPanel;
 const request=new URLSearchParams(location.search);
@@ -24,7 +24,7 @@ const button = (label,fn,cls) => {
 let catalog=[],lastNode,observed=0,lastSwitch=0,loadedStamp='',loadingMap=false;
 const projectFolds=new Set();
 const isMap=()=>!!graph?.overview;
-const stamp=id=>JSON.stringify(catalog.filter(t=>t.id===id||graph?.threadTips?.[t.id]||t.forkedFromId===id).map(t=>[t.id,t.updatedAt,t.name,t.status?.type]));
+const stamp=id=>JSON.stringify(catalog.filter(t=>t.id===id||graph?.threadTips?.[t.id]||t.forkedFromId===id).map(t=>[t.id,t.updatedAt,t.name,t.status?.type,t.customNodes]));
 let graph, tree, thread, selected, demo, serial=0, noticeTimer, hoverTimer, currentCheck=0;
 let transform={x:0,y:0,z:1}, linkFrom=null, busy=false;
 const collapsed=new Set(), checks=new Map(), elements=new Map(), paths=[];
@@ -201,7 +201,7 @@ async function native(id,node){
 }
 function showAll(){
   if(!isMap()){lastNode=selected;selected=thread}
-  projectFolds.delete('dir:'+(catalog.find(t=>t.id===thread)?.cwd||''));
+  projectFolds.delete(projectKey(catalog.find(t=>t.id===thread)));
   lastSwitch=performance.now();
   currentCheck++;serial++;clearTimeout(keyboardTimer);linkFrom=null;clearMenu();$('toast').hidden=true;
   graph=overview(catalog);
@@ -348,22 +348,33 @@ function nodeMenu(n,x,y){
   showMenu(x,y,entries);
 }
 async function picker(archived=false){
-  const field=make('input');field.type='search';field.placeholder='搜索会话或当前图谱节点';
+  const field=make('input');field.type='search';field.placeholder='搜索项目、会话或节点';
   const bar=make('div',undefined,'bar'),list=make('div');
   bar.append(button('最近',()=>picker(false),'action'+(!archived?' active':'')),button('已归档',()=>picker(true),'action'+(archived?' active':'')));
   modal('切换会话',bar,field,list);field.focus();
   let cursor=null,threads=[];
   function render(){
-    const q=field.value.trim().toLowerCase();list.replaceChildren();
-    if(!archived&&graph&&!isMap())for(const n of graph.nodes){
-      if(q?![n.label,n.user,n.preview].join(' ').toLowerCase().includes(q):!n.favorite)continue;
-      list.append(button((n.favorite?'☆ ':'')+titleFor(n),()=>{
-        dialog.close();collapsed.clear();draw();selected=n.id;markSelection();fit(true);return select(n);
-      },'row'));
-    }
-    for(const t of threads.filter(t=>t.name.toLowerCase().includes(q))){
-      const b=button('',async()=>{dialog.close();await load(t.id);if(!archived)await native(t.id)},'row'+(thread===t.id?' chosen':''));
-      b.append(make('span',t.name),make('small',t.cwd?.split('/').at(-1)||''));list.append(b);
+    list.replaceChildren();
+    const loaded=!archived && graph && !isMap()?graph.nodes:[];
+    for(const {session:t,node,project} of searchCatalog(threads,field.value,loaded)){
+      const b=button('',async()=>{
+        dialog.close();
+        if(!node){
+          await load(t.id);
+          if(!archived)await native(t.id);
+          return;
+        }
+        if(!loaded.includes(node))await load(t.id);
+        const target=nodeById(node.id);
+        if(!target || !graph.memberships?.[node.id]?.includes(t.id)){
+          toast('找不到这个节点，请刷新图谱');return;
+        }
+        linkFrom=null;collapsed.clear();draw();selected=node.id;markSelection();fit(true);
+        if(!archived)await select(target);
+      },'row'+(!node&&thread===t.id?' chosen':''));
+      const label=node?(node.favorite?'☆ ':'')+titleFor(node):t.name;
+      const detail=node?t.name:project;
+      b.append(make('span',label),make('small',detail));b.title=label+' · '+detail;list.append(b);
     }
     if(cursor)list.append(button('加载更多',page,'action'));
     if(!list.childElementCount)list.append(make('p','没有找到会话','muted'));
@@ -372,7 +383,11 @@ async function picker(archived=false){
     const params=new URLSearchParams({archived});if(cursor)params.set('cursor',cursor);
     const res=await api('threads?'+params);threads.push(...res.threads);cursor=res.nextCursor;render();
   }
-  field.oninput=render;if(archived)await page();else{await syncIndex(true);threads=catalog;render()}
+  field.oninput=render;
+  if(archived)return page();
+  const {changed}=await syncIndex(true);
+  if(changed && isMap()){graph=overview(catalog);draw()}
+  threads=catalog;render();
 }
 
 const pointers=new Map();

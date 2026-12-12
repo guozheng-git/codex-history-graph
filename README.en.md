@@ -40,8 +40,11 @@ Press **G** to see sessions grouped by working directory. Click a session to exp
 | Zoom, pan, fit | Wheel or pinch, drag, double-click empty space |
 | Open the containing chat | Click a turn |
 | Find the original question | Right-click → 复制定位片段, then ⌘F in the chat |
-| Search and browse archived chats | Right-click empty space → 切换会话 |
+| Search projects, paths, chats and saved turn titles | ⌘K or Ctrl+K |
+| Browse archived chats | Right-click empty space → 切换会话 |
 | Manage labels, favorites and references | Right-click a turn |
+
+Search a custom turn title from any graph or the overview. Selecting a match focuses that turn in the graph and opens its active conversation. Question and answer excerpts are searchable only in the current graph.
 
 ## Keep the graph in view
 
@@ -54,7 +57,7 @@ Right-click the canvas and choose **在悬浮窗打开**. The macOS panel rememb
 - Clicking a node opens its conversation. Precise scrolling to the message and automatic tracking of arbitrary native sidebar clicks are unavailable.
 - Forking, renaming a conversation and archiving affect real Codex history. Labels, favorites and dotted references are local. References never merge model context.
 - Choosing an older turn checks later file-change records and available file fingerprints. An unknown baseline stays unknown. The plugin never rolls files back.
-- Scope is the local Codex account and host. The [privacy notes](docs/privacy.md) explain the listener, storage, scan limits and cleanup.
+- Scope is the local Codex account and host. The overview uses Codex project names, matching older sessions to the most specific project root and falling back to the working directory. The [privacy notes](docs/privacy.md) explain the listener, storage, scan limits and cleanup.
 
 ## Development
 

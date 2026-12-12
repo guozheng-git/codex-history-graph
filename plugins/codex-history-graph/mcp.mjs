@@ -43,7 +43,7 @@ async function invoke({name,arguments:args}){
 }
 async function handle({method,params}){
   switch(method){
-    case 'initialize':return {protocolVersion:params.protocolVersion,serverInfo:{name:'history-graph',version:'0.3.1'},capabilities:{tools:{},resources:{}}};
+    case 'initialize':return {protocolVersion:params.protocolVersion,serverInfo:{name:'history-graph',version:'0.4.0'},capabilities:{tools:{},resources:{}}};
     case 'ping':return {};
     case 'tools/list':return {tools};
     case 'resources/list':return {resources:[resource]};

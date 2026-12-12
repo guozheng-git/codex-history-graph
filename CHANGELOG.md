@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- Show Codex project names in the overview and picker. Resolve older sessions by matching their working directory to the most specific project root.
+- Search project names, paths, session names and saved node titles across sessions with ⌘K or Ctrl+K. Select a matching title to focus its turn in the graph.
+
 ## 0.3.1
 
 - Install from a Git marketplace or an extracted folder. The installed package contains all runtime files and has no dependency on the developer checkout.

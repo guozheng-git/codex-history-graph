@@ -4,8 +4,8 @@
 <key>CFBundleExecutable</key><string>HistoryGraph</string>
 <key>CFBundleName</key><string>History Graph</string>
 <key>CFBundleDisplayName</key><string>对话图谱</string>
-<key>CFBundleVersion</key><string>31</string>
-<key>CFBundleShortVersionString</key><string>0.3.1</string>
+<key>CFBundleVersion</key><string>40</string>
+<key>CFBundleShortVersionString</key><string>0.4.0</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>

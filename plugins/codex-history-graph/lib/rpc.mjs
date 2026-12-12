@@ -35,7 +35,7 @@ export class CodexRPC extends EventEmitter {
     };
     this.child.on('error', error => fail(new Error(`无法启动 Codex：${error.message}`)));
     this.child.on('exit', code => fail(new Error(`Codex 连接已关闭 (${code})。${this.lastError.trim()}`)));
-    const info = await this.request('initialize', { clientInfo: { name: 'codex_history_graph', title: 'History Graph', version: '0.3.1' }, capabilities: { experimentalApi: true, requestAttestation: false } });
+    const info = await this.request('initialize', { clientInfo: { name: 'codex_history_graph', title: 'History Graph', version: '0.4.0' }, capabilities: { experimentalApi: true, requestAttestation: false } });
     this.write({ method: 'initialized' }); this.info = info; return info;
   }
   write(message) {

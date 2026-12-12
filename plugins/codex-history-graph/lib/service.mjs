@@ -1,4 +1,5 @@
 import { buildGraph, assertDAG, publicTurn } from './graph.mjs';
+import { readProjects } from './projects.mjs';
 import { checkConsistency } from './consistency.mjs';
 
 export class GraphService {
@@ -15,7 +16,27 @@ export class GraphService {
       if (archived) this.archived.add(thread.id);
       else this.archived.delete(thread.id);
     }
-    return { threads: result.data.map(t => ({ id: t.id, name: t.name || t.preview?.slice(0, 80) || '未命名会话', cwd: t.cwd, updatedAt: t.updatedAt, status: t.status, forkedFromId: t.forkedFromId, archived })), nextCursor: result.nextCursor, demo: this.demo, connected: true };
+    return { threads: result.data.map(t => ({ id: t.id, name: t.name || t.preview?.slice(0, 80) || '未命名会话', cwd: t.cwd, projectId: t.projectId, updatedAt: t.updatedAt, status: t.status, forkedFromId: t.forkedFromId, archived })), nextCursor: result.nextCursor, demo: this.demo, connected: true };
+  }
+  async searchable(page, force = false) {
+    // Keep project lookups out of the polling loop and read local edits after
+    // pagination, so a cached catalog never hides a label change.
+    if (!this.demo && (force || !this.projectsUntil || Date.now() >= this.projectsUntil)) {
+      this.projectRequest ??= readProjects(this.rpc)
+        .then(match => { this.matchProject = match; })
+        .catch(() => { /* Older servers can still group by working directory. */ })
+        .finally(() => { this.projectsUntil = Date.now() + 60000; this.projectRequest = null; });
+      await this.projectRequest;
+    }
+    const threads = page.threads.map(t => ({...t, ...this.matchProject?.(t)}));
+    const visible = new Map(threads.map(t => [t.id, t]));
+    for (const [id, label] of Object.entries(this.store.get('labels', {}))) {
+      const separator = id.indexOf(':');
+      if (separator < 1 || !label) continue;
+      const owner = visible.get(id.slice(0, separator));
+      if (owner) (owner.customNodes ??= []).push({id, label});
+    }
+    return {...page, threads};
   }
   async read(threadId) {
     await this.rpc.connect(); const { thread } = await this.rpc.request('thread/read', { threadId }); this.known.set(thread.id, thread); return thread;
