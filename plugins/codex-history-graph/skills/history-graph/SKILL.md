@@ -12,3 +12,5 @@ For the docked graph, pass the printed URL to `mcp__codex_app__open_in_codex`, p
 G toggles the session overview. Click a project to fold it, a session to expand its turns, or a turn to open its native chat. Right-click empty space for the floating window and navigation. The MCP App offers a global overview and a per-chat entrypoint where supported. The floating window can follow explicit graph navigation, not arbitrary clicks in the native Codex sidebar.
 
 Right-click a completed turn to fork at that exact boundary, then type in Codex. Clicking a turn only opens the containing conversation. Use 复制定位片段 and search in the native chat for the exact text. A file check on old turns never restores files and may report an unknown baseline. Never create branches, change history, or send prompts merely to open the graph.
+
+When the user asks to stop or uninstall, run `node <plugin-root>/launch.mjs --stop` and `node <plugin-root>/launch.mjs --demo --stop` before removing the plugin. The menu bar helper has a separate 退出悬浮窗 command. Keep user data unless the user explicitly requests deletion.
