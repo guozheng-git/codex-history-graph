@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>org.codexhistorygraph.panel</string>
+<key>CFBundleExecutable</key><string>HistoryGraph</string>
+<key>CFBundleName</key><string>History Graph</string>
+<key>CFBundleDisplayName</key><string>对话图谱</string>
+<key>CFBundleVersion</key><string>31</string>
+<key>CFBundleShortVersionString</key><string>0.3.1</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>LSUIElement</key><true/>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+</dict></plist>

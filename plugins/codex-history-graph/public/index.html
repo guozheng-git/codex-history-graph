@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>对话图谱</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main id="view" tabindex="0" aria-label="对话图谱，按 G 切换总览，拖动平移，滚轮缩放，右键查看更多操作">
+    <div id="world">
+      <svg id="wires" aria-hidden="true"></svg>
+      <div id="nodes" role="group" aria-label="对话节点"></div>
+    </div>
+    <div id="empty" hidden></div>
+  </main>
+  <div id="hint" hidden role="tooltip"></div>
+  <div id="menu" hidden role="menu"></div>
+  <div id="toast" hidden role="status"></div>
+  <dialog id="dialog">
+    <header><h2></h2><button aria-label="关闭" id="close">×</button></header>
+    <div id="content"></div>
+  </dialog>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

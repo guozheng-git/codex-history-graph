@@ -1,0 +1,14 @@
+{
+  "name": "codex-history-graph",
+  "version": "0.3.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node launch.mjs",
+    "demo": "node launch.mjs --demo"
+  },
+  "license": "MIT"
+}

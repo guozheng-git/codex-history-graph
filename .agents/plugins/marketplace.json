@@ -1,0 +1,12 @@
+{
+  "name": "history-graph",
+  "interface": { "displayName": "History Graph" },
+  "plugins": [
+    {
+      "name": "codex-history-graph",
+      "source": { "source": "local", "path": "./plugins/codex-history-graph" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

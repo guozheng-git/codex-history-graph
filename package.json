@@ -1,0 +1,14 @@
+{
+  "name": "codex-history-graph-repository",
+  "version": "0.3.1",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "demo": "node plugins/codex-history-graph/launch.mjs --demo",
+    "start": "node plugins/codex-history-graph/launch.mjs",
+    "test": "node --test test/*.test.mjs",
+    "verify:install": "node scripts/verify-install.mjs"
+  }
+}
