@@ -96,7 +96,7 @@ try {
   }
   const html=await (await fetch(url.origin)).text();
   assert.ok(html.includes('/app.js'));
-  for(const asset of ['app.js','layout.js','overview.js','style.css'])assert.equal((await fetch(new URL(asset,url))).status,200);
+  for(const asset of ['app.js','layout.js','overview.js','pins.js','style.css'])assert.equal((await fetch(new URL(asset,url))).status,200);
   assert.equal((await request('catalog')).threads.length,2);
   assert.equal((await request('graph?threadId=demo-main')).nodes.length,5);
   const fork=await request('fork',{threadId:'demo-main',turnId:'turn-2',requestId:'install-check'});
@@ -106,13 +106,17 @@ try {
   assert.equal(family.threads.length,3);
   assert.equal(family.nodes.filter(n=>n.pending).length,1);
   await request('label',{id:'demo-main:turn-1',label:'Sample'});
+  await request('pin',{op:'add',id:'demo-main:turn-1'});
   await launch('--demo','--stop');
   const restart=new URL(await launch('--demo'));
   const graph=await (await fetch(new URL('/api/graph?threadId=demo-main',restart),{headers:{'X-Graph-Token':restart.hash.slice(1)}})).json();
   assert.equal(graph.nodes[0].label,'Sample');
+  const {pins}=await (await fetch(new URL('/api/catalog',restart),{headers:{'X-Graph-Token':restart.hash.slice(1)}})).json();
+  assert.equal(pins.items[0].label,'Sample');
+  assert.equal(graph.nodes[0].favorite,false);
   assert.ok(!(await readdir(installed)).includes('.data'));
   await readFile(join(data,'demo.sqlite'));
-  step('Browser assets, concurrent launch, sample fork, restart and persisted label outside install');
+  step('Browser assets, concurrent launch, sample fork, restart and persisted independent pins and labels');
   await testMCP(installed);
   if(process.platform==='darwin' && process.argv.includes('--swift')){
     const panel=pathToFileURL(join(installed,'lib/panel.mjs')).href;

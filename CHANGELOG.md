@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1
+
+- Pin turns across active chats independently of favorites. The top area disappears when empty and scrolls separately after at most three rows.
+- Drag to reorder, hover for context and click to revisit a turn. Use P to toggle visibility. The order and visibility survive restarts.
+
 ## 0.5.0
 
 - Keep related active conversations in one tree. Show pending forks, highlight the selected path and retain the viewport and manual folds when switching branches.

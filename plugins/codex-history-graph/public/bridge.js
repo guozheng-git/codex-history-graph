@@ -20,7 +20,7 @@ function createBridge(){
     pending.delete(id);clearTimeout(entry.timer);
     if(error)entry.reject(new Error(error.message));else entry.resolve(result);
   });
-  const ready=call('ui/initialize',{appInfo:{name:'History Graph',version:'0.5.0'},appCapabilities:{},protocolVersion:'2026-01-26'}).then(()=>{
+  const ready=call('ui/initialize',{appInfo:{name:'History Graph',version:'0.5.1'},appCapabilities:{},protocolVersion:'2026-01-26'}).then(()=>{
     notify('ui/notifications/initialized');
   });
   return async (path,data)=>{

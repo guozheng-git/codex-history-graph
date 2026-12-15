@@ -15,6 +15,7 @@
 
 | Command | Result |
 | --- | --- |
+| P | Toggle pinned turns · 显示或收起钉住区 |
 | G | Toggle the project overview · 切换总览 |
 | Wheel or pinch · 滚轮或捏合 | Zoom the tree. Use G for the overview · 多分支缩小仍保留整棵树，按 G 看总览 |
 | Drag · 拖动 | Pan the graph · 平移 |
@@ -26,6 +27,13 @@
 | ⌥⌘G | Toggle the macOS panel while registered · 助手运行且快捷键可用时显隐 |
 
 Give the graph focus before using keyboard shortcuts. When the host handles a shortcut, use the right-click menu. 快捷键冲突时，右键空白处可以使用相同操作。
+
+## Pins · 钉住区
+
+- Right-click a turn and select **钉在顶部**. Drag pins to reorder or choose **向前移 / 向后移**. 右键问答节点选择“钉在顶部”，拖动或用右键菜单调整顺序。钉住区随窗口宽度排列，最多三行，过矮的窗口自动减少行数。
+- Click to locate the turn and request its chat in Codex. **定位原节点** only focuses the graph. 单击会请求打开原生会话。只想在图上定位时，右键选择“定位原节点”。悬停查看所属项目、会话和问答摘要。
+- **重命名节点** updates the same local label in both places. **取消钉住** keeps the favorite. 右键重命名同步更新原节点标题。收藏和钉住互不影响。归档会话的钉住节点暂时隐藏，恢复会话后重新显示。
+- **P** or the canvas menu toggles visibility. Adding a pin reveals the shelf. 按 P 或右键空白处可收起和展开。添加新的钉住节点会自动展开。顺序和显隐状态保存在本机。
 
 ## Node menu · 节点菜单
 

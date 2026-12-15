@@ -1,3 +1,4 @@
+import {Pinboard} from './lib/pins.mjs';
 import {previewRepairs,applyRepairs} from './lib/tree.mjs';
 import http from 'node:http';
 import {dataRoot, version} from './lib/runtime.mjs';
@@ -26,6 +27,7 @@ export async function createApp({ demo = false, port = 0, dataDir = dataRoot(), 
   const store = new Store(join(dataDir, demo ? 'demo.sqlite' : 'history.sqlite'));
   const service = new GraphService(rpc, store, { demo });
   const catalog = new Catalog(service);
+  const pins = new Pinboard(service);
   let focus=null,sequence=0;
   function publish(threadId,node){
     if(!service.known.has(threadId)) throw Error('请先加载该会话');
@@ -50,7 +52,7 @@ export async function createApp({ demo = false, port = 0, dataDir = dataRoot(), 
         if (req.method === 'GET' && url.pathname === '/api/catalog') {
           const force=url.searchParams.has('force');
           const index=await service.searchable(await catalog.get(force),force);
-          return json(res,200,{...index,focus});
+          return json(res,200,{...index,focus,pins:await pins.snapshot(index.threads)});
         }
         if (req.method === 'GET' && url.pathname === '/api/threads') {
           const page=await service.list({ archived: url.searchParams.get('archived') === 'true', cursor: url.searchParams.get('cursor') });
@@ -108,6 +110,11 @@ export async function createApp({ demo = false, port = 0, dataDir = dataRoot(), 
               catalog.invalidate();
               if (typeof input.archived !== 'boolean') throw new Error('归档操作无效');
               return json(res, 200, await service.archive(textValue(input.threadId, '会话 ID'), input.archived));
+            case '/api/pin': {
+              const {threads}=await catalog.get();
+              await pins.update(input,threads);
+              return json(res,200,await pins.snapshot(threads));
+            }
             case '/api/favorite': return json(res, 200, service.favorite(textValue(input.id, '节点 ID', 500), !!input.enabled));
             case '/api/reference': return json(res, 200, await service.reference(input));
 
@@ -115,7 +122,7 @@ export async function createApp({ demo = false, port = 0, dataDir = dataRoot(), 
         }
         return json(res, 404, { error: '接口不存在' });
       }
-      const files = { '/': ['index.html', 'text/html; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/overview.js': ['overview.js', 'text/javascript; charset=utf-8'], '/layout.js': ['layout.js', 'text/javascript; charset=utf-8'], '/style.css': ['style.css', 'text/css; charset=utf-8'] };
+      const files = { '/pins.js': ['pins.js', 'text/javascript; charset=utf-8'], '/': ['index.html', 'text/html; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/overview.js': ['overview.js', 'text/javascript; charset=utf-8'], '/layout.js': ['layout.js', 'text/javascript; charset=utf-8'], '/style.css': ['style.css', 'text/css; charset=utf-8'] };
       if (req.method !== 'GET' || !files[url.pathname]) return json(res, 404, { error: '页面不存在' });
       res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
       const [name, type] = files[url.pathname]; res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' }); res.end(await readFile(join(ROOT, 'public', name)));

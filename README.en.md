@@ -46,7 +46,11 @@ Press **G** to see sessions grouped by working directory. Click a session to exp
 
 Search a custom turn title from any graph or the overview. Selecting a match focuses that turn in the graph and opens its active conversation. Question and answer excerpts are searchable only in the current graph.
 
-## Conversation trees in v0.5.0
+## Pin a turn
+
+Right-click a turn and choose **钉在顶部**. Pins stay at the top across chats, with up to three independently scrolling rows. Drag to reorder, hover to preview, or click to locate the turn and open its chat. Press **P** to hide or show the pins. No pins means no extra space. Pinning and favorites are independent.
+
+## Conversation trees
 
 Open any active branch to see the whole recognized tree. An empty fork is labeled **待追问** until its first new turn. If the desktop app does not confirm a switch, choose **打开已有分支** to reopen that chat. Right-click the canvas and select **修复分支项目归属** to preview unassigned forks before confirming a project repair.
 

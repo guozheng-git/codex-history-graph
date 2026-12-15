@@ -7,12 +7,12 @@ const uri='ui://history-graph/map-v3', mimeType='text/html;profile=mcp-app';
 const resource={uri,name:'对话图谱',mimeType};
 const read=file=>readFile(new URL('./public/'+file,import.meta.url),'utf8');
 async function page(){
-  const [html,style,layout,overview,bridge,app]=await Promise.all(['index.html','style.css','layout.js','overview.js','bridge.js','app.js'].map(read));
-  const script=[bridge,layout,overview,app].join('\n').replace(/^import .*$/gm,'').replace(/^export /gm,'');
+  const [html,style,layout,overview,pins,bridge,app]=await Promise.all(['index.html','style.css','layout.js','overview.js','pins.js','bridge.js','app.js'].map(read));
+  const script=[bridge,layout,overview,pins,app].join('\n').replace(/^import .*$/gm,'').replace(/^export /gm,'');
   return html.replace('<link rel="stylesheet" href="/style.css">',()=>'<style>'+style+'</style>')
     .replace('<script type="module" src="/app.js"></script>',()=>'<script type="module">'+script+'</script>');
 }
-const allowed={graph_read:['repairs','catalog','graph','threads','consistency'],graph_action:['repair','verify','open','float','label','favorite','rename','archive','reference','fork']};
+const allowed={graph_read:['repairs','catalog','graph','threads','consistency'],graph_action:['pin','repair','verify','open','float','label','favorite','rename','archive','reference','fork']};
 const tools=[{name:'history_graph',title:'对话图谱',description:'打开本机的极简对话图谱。',inputSchema:{type:'object',properties:{},additionalProperties:false},
   annotations:{readOnlyHint:true,openWorldHint:false},_meta:{ui:{resourceUri:uri,visibility:['app']},'openai/ui':{entrypoints:[{type:'global'},{type:'thread'}]}}},
   ...Object.entries(allowed).map(([name,choices])=>({name,description:name==='graph_read'?'读取本机图谱索引或所选节点':'执行用户在图谱中选择的操作',
@@ -43,7 +43,7 @@ async function invoke({name,arguments:args}){
 }
 async function handle({method,params}){
   switch(method){
-    case 'initialize':return {protocolVersion:params.protocolVersion,serverInfo:{name:'history-graph',version:'0.5.0'},capabilities:{tools:{},resources:{}}};
+    case 'initialize':return {protocolVersion:params.protocolVersion,serverInfo:{name:'history-graph',version:'0.5.1'},capabilities:{tools:{},resources:{}}};
     case 'ping':return {};
     case 'tools/list':return {tools};
     case 'resources/list':return {resources:[resource]};

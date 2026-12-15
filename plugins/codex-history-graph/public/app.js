@@ -1,3 +1,4 @@
+import {createPinboard} from './pins.js';
 import {layout,edgePath,titleFor,findText} from './layout.js';
 
 import {overview,overviewLayout,groupPath,projectKey,searchCatalog} from './overview.js';
@@ -47,6 +48,65 @@ async function api(path,data) {
   if(!res.ok) throw new Error(value.error || '请求未完成');
   return value;
 }
+let pinVersion=0;
+function renderPins(result){
+  const height=view.clientHeight;
+  pins.render(result);
+  // Keep the graph centered in its own viewport, preserving manual zoom and pan.
+  const delta=view.clientHeight-height;
+  if(delta && graph){
+    transform.y+=delta/2;
+    apply();
+  }
+}
+const pins=createPinboard({
+  bar:$('pinboard'),list:$('pins'),title:titleFor,menu:showMenu,hideHint,
+  hover:(pin,el)=>hover(pin,el,true),
+  activate:(pin,open)=>visitPin(pin,open).catch(fail),
+  rename:pin=>editTitle(pin),
+  change:async input=>{
+    try{
+      const result=await api('pin',input);
+      pinVersion++;renderPins(result);
+      if(input.op==='add'){
+        const item=Array.from($('pins').children).find(el=>el.dataset.id===input.id);
+        item?.scrollIntoView({block:'nearest'});
+      }
+    }catch(error){fail(error)}
+  }
+});
+async function visitPin(pin,open){
+  if(loadingMap||busy)return;
+  loadingMap=true;
+  clearMenu();linkFrom=null;
+  try{
+    if(!graph||isMap()||thread!==pin.threadId||!nodeById(pin.id))await load(pin.threadId);
+    const n=nodeById(pin.id);
+    if(!n || thread!==pin.threadId || n.turnId!==pin.turnId){
+      toast('原节点已变化，请刷新图谱');return;
+    }
+    if(!tree.positions.has(n.id)){
+      for(let p=tree.parents.get(n.id);p;p=tree.parents.get(p))collapsed.delete(p);
+      draw();
+    }
+    currentCheck++;selected=n.id;markSelection();
+    if(transform.z<.55)fit(true);
+    reveal(n.id);
+    if(open)await select(n);
+    else if(n.id!==graph.threadTips[thread])check(n).catch(fail);
+  }finally{loadingMap=false}
+}
+function editTitle(n){
+  rename('节点标题',n.label||titleFor(n),async label=>{
+    await api('label',{id:n.id,label});
+    await syncIndex();
+  });
+}
+function togglePins(){
+  clearMenu();
+  if(!pins.count){toast('右键问答节点，选择「钉在顶部」');return}
+  return pins.toggle();
+}
 function toast(text,action,fn,ttl=4000) {
   clearTimeout(noticeTimer);
   const box=$('toast'); box.replaceChildren(document.createTextNode(text));
@@ -66,12 +126,18 @@ function position(box,x,y) {
 }
 function hideHint(){clearTimeout(hoverTimer);$('hint').hidden=true}
 function clearMenu(){menu.hidden=true;hideHint()}
-function hover(node,el){
+function hover(node,el,pinned=false){
   hideHint();
   hoverTimer=setTimeout(()=>{
     if(!menu.hidden || dialog.open || !el.isConnected || !el.matches(':hover') || pointers.size) return;
     const box=$('hint'),rect=el.getBoundingClientRect();
-    if(isMap()){
+    if(pinned){
+      const t=catalog.find(t=>t.id===node.threadId);
+      const project=t?.projectName || t?.cwd?.split(/[\\/]/).filter(Boolean).at(-1);
+      box.replaceChildren(make('small',[project,t?.name,node.index?'第 '+node.index+' 轮':''].filter(Boolean).join(' · ')));
+      box.append(make('strong',short(node.user||'').slice(0,120)||node.label||'节点暂不可用'));
+      if(node.preview)box.append(make('p',short(node.preview)));
+    }else if(isMap()){
       box.replaceChildren(make('strong',node.label));
       box.append(make('p',node.project?(node.path || '其他会话'):(node.session.cwd || '')));
     }else if(node.pending){
@@ -94,15 +160,15 @@ function apply(){
 }
 function fit(focus=false){
   if(!tree?.positions.size)return;
-  const z=Math.max(.18,Math.min(1.1,(innerWidth-22)/tree.width,(innerHeight-52)/tree.height));
+  const z=Math.max(.18,Math.min(1.1,(innerWidth-22)/tree.width,(view.clientHeight-52)/tree.height));
   const zoom=focus?(isMap()?Math.min(1,Math.max(.94,z)):Math.max(graph.threads.length>1 ? .56 : .86,z)):z;
   const p=tree.positions.get(selected);
-  const y=tree.height*zoom<=innerHeight-48?(innerHeight-tree.height*zoom)/2:
-    Math.min(32,Math.max(innerHeight-32-tree.height*zoom,innerHeight*.62-(p?.y||0)*zoom));
+  const y=tree.height*zoom<=view.clientHeight-48?(view.clientHeight-tree.height*zoom)/2:
+    Math.min(32,Math.max(view.clientHeight-32-tree.height*zoom,view.clientHeight*.62-(p?.y||0)*zoom));
   transform={x:Math.max(10,(innerWidth-tree.width*zoom)/2),y,z:zoom};
   apply();
 }
-function zoomTo(next,x=innerWidth/2,y=innerHeight/2) {
+function zoomTo(next,x=innerWidth/2,y=view.offsetTop+view.clientHeight/2) {
   if(!graph || loadingMap)return;
   if(performance.now()-lastSwitch<460 && lastSwitch)return;
   if(!isMap() && graph?.threads.length===1 && next<.59 && next<transform.z && catalog.length){showAll();return}
@@ -111,10 +177,12 @@ function zoomTo(next,x=innerWidth/2,y=innerHeight/2) {
     const target=point?.dataset.session || (catalog.some(t=>t.id===selected)?selected:thread);
     if(target){expand(target).catch(fail);return}
   }
+  y-=view.offsetTop;
   const z=Math.max(isMap() ? .24 : .12,Math.min(3.5,next)), ratio=z/transform.z;
   transform={x:x-(x-transform.x)*ratio,y:y-(y-transform.y)*ratio,z};apply();
 }
 function markSelection(){
+  pins.mark(isMap()?null:selected);
   const route=new Set();
   for(let id=selected;id;id=tree.parents.get(id))route.add(id);
   for(const [id,el] of elements){
@@ -224,7 +292,7 @@ function reveal(id){
   const p=tree.positions.get(id);if(!p)return;
   const {x,y,z}=transform,px=x+(p.x+14)*z,py=y+(p.y+17)*z;
   if(px<10 || px>innerWidth-42)transform.x=24-p.x*z;
-  if(py<14 || py>innerHeight-22)transform.y=innerHeight*.56-p.y*z;
+  if(py<14 || py>view.clientHeight-22)transform.y=view.clientHeight*.56-p.y*z;
   apply();
 }
 function showAll(){
@@ -433,7 +501,8 @@ function nodeMenu(n,x,y){
     ['复制定位片段',()=>copyPhrase(n),'⌘F',!n.user],
     ['查看文件变化',()=>check(n,true)],null,
     [n.favorite?'取消收藏':'收藏节点',async()=>{await api('favorite',{id:n.id,enabled:!n.favorite});await refresh()}],
-    ['重命名节点',()=>rename('节点标题',n.label||titleFor(n),label=>api('label',{id:n.id,label}))],
+    [pins.has(n.id)?'取消钉住':'钉在顶部',()=>pins.change({op:pins.has(n.id)?'remove':'add',id:n.id}),'',!catalog.some(item=>item.id===n.threadId)],
+    ['重命名节点',()=>editTitle(n)],
   ];
   if(graph.memberships[n.id]?.length>1 && id!==n.threadId)
     entries.push(['打开原会话',async()=>{await load(n.threadId);await native(n.threadId)}]);
@@ -550,6 +619,7 @@ view.oncontextmenu=e=>{
   showMenu(e.clientX,e.clientY,[
     [isMap()?'返回对话':'全部会话',()=>isMap()?expand(thread||catalog[0]?.id):showAll(),'G'],
     ['切换会话',()=>picker(),'⌘K'],['刷新图谱',async()=>{if(!isMap())await syncIndex(true);await refresh()}],
+    ...(pins.count?[[pins.hidden?'显示钉住区':'隐藏钉住区',togglePins,'P']]:[]),
     ['修复分支项目归属',repairProjects],null,['适应画布',()=>fit(),'0'],['放大',()=>zoomTo(transform.z*1.2),'+'],['缩小',()=>zoomTo(transform.z/1.2),'−'],
     ['展开全部',()=>{(isMap()?projectFolds:collapsed).clear();draw();fit(true)}],null,...windowActions(),
   ]);
@@ -557,13 +627,16 @@ view.oncontextmenu=e=>{
 document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target))clearMenu()},true);
 document.addEventListener('keydown',e=>{
   if(dialog.open)return;
-  if(e.key==='Escape'){clearMenu();linkFrom=null;$('toast').hidden=true;return}
+  if(e.key==='Escape'){pins.cancel();clearMenu();linkFrom=null;$('toast').hidden=true;return}
   if(!menu.hidden && ['ArrowDown','ArrowUp'].includes(e.key)){
     e.preventDefault();const choices=[...menu.querySelectorAll('button:not(:disabled)')];
     const i=choices.indexOf(document.activeElement);choices[(i+(e.key==='ArrowDown'?1:-1)+choices.length)%choices.length]?.focus();return;
   }
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();picker().catch(fail);return}
   if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key.toLowerCase()==='p'&&!e.isComposing){
+    e.preventDefault();if(!e.repeat&&!pins.dragging)togglePins();return;
+  }
   if(e.key.toLowerCase()==='g'){clearMenu();if(isMap())expand(thread||catalog[0]?.id).catch(fail);else showAll();return}
   if(e.key==='0')fit();
   if(e.key==='+'||e.key==='=')zoomTo(transform.z*1.2);
@@ -580,7 +653,7 @@ document.addEventListener('keydown',e=>{
     elements.get(selected)?.focus({preventScroll:true});
     const p=tree.positions.get(selected);if(!p)return;
     const y=transform.y+p.y*transform.z;
-    if(y<16||y>innerHeight-44){transform.y=innerHeight/2-p.y*transform.z;apply()}
+    if(y<16||y>view.clientHeight-44){transform.y=view.clientHeight/2-p.y*transform.z;apply()}
   }
 });
 $('close').onclick=()=>dialog.close();
@@ -594,13 +667,15 @@ window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setT
 // Follow only explicit graph navigation in the companion, never infer focus from recency.
 let polling=false,started=false;
 async function syncIndex(force=false){
+  const version=pinVersion;
   const result=await api('catalog'+(force?'?force=1':''));
   const changed=JSON.stringify(catalog)!==JSON.stringify(result.threads);
   catalog=result.threads;demo=result.demo;
+  if(version===pinVersion)renderPins(result.pins);
   return {changed,focus:result.focus};
 }
 async function poll(){
-  if(polling||busy||loadingMap||!started||!menu.hidden||dialog.open||document.hidden||pointers.size||!token)return;
+  if(polling||busy||pins.dragging||loadingMap||!started||!menu.hidden||dialog.open||document.hidden||pointers.size||!token)return;
   polling=true;
   try{
     const {changed,focus}=await syncIndex();

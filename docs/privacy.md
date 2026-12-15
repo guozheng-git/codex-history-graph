@@ -6,6 +6,10 @@ History Graph uses the local Codex app-server to list chats for the current acco
 
 插件通过本机 Codex 服务读取项目名称、项目根目录、当前账户可见的会话目录、选中会话家族的问答摘要和文件检查所需的工具记录。为补齐缺失的分支关系，插件可读取活动会话的元数据，在内存中缓存所选树的问答摘要。修复旧分支归属会在确认后更新原生项目。跨会话搜索使用这些会话元数据和本地自定义标题，无需逐一读取聊天正文。演示模式使用独立虚构数据，不读取真实会话。文档配图通过脚本绘制，不读取屏幕内容。
 
+Pins store ordered node IDs and a visibility preference. To show previews, the local service reads turn summaries from active chats with pins and caches the pinned excerpts in memory. Hiding the shelf skips these extra reads.
+
+钉住区仅持久化节点标识、排列顺序和显隐状态。展示预览时，本地服务读取带有钉住节点的活动会话摘要，将对应片段缓存在内存中。收起时跳过这部分额外读取。
+
 ## Where data lives · 数据目录
 
 | Platform | Default location |
@@ -16,7 +20,7 @@ History Graph uses the local Codex app-server to list chats for the current acco
 
 Only macOS supports the complete window integration. Set `CODEX_GRAPH_DATA` to an absolute private directory to override the default. Keep this directory outside checkouts and shared drives. The v0.3.0 developer copy used a project-local directory. This release does not import or erase it.
 
-本机 SQLite 保存节点标题、收藏、关联、分支标识及检查时得到的文件路径和散列。目录还可能包含日志、浏览器本地访问凭据、上次打开的会话标识、悬浮窗程序和 Swift 编译缓存。窗口偏好也会保存到 macOS 应用偏好设置。v0.5.0 不会导入或清除旧开发版的数据。
+本机 SQLite 保存节点标题、收藏、关联、分支标识及检查时得到的文件路径和散列。目录还可能包含日志、浏览器本地访问凭据、上次打开的会话标识、悬浮窗程序和 Swift 编译缓存。窗口偏好也会保存到 macOS 应用偏好设置。v0.5.1 不会导入或清除旧开发版的数据。
 
 The browser server listens only on 127.0.0.1 and uses a random port unless `CODEX_GRAPH_PORT` is set. The printed URL contains a private token. The graph stores that token in browser session storage and removes it from the address bar. Treat the complete URL, logs and data directory as private. No bundled analytics or external asset requests. Codex and its host still have their own network and data handling policies.
 
