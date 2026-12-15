@@ -22,7 +22,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 #wires,#nodes{position:absolute;left:0;top:0;overflow:visible}
 #wires{pointer-events:none;width:1px;height:1px}
 path{fill:none;stroke:var(--line);stroke-width:1.35;stroke-linecap:round}
-path.route{stroke:var(--route)}
+path.route{stroke:var(--accent);stroke-opacity:.72}
 path.reference{stroke-dasharray:3 4;stroke-width:1.2;stroke:var(--dim)}
 .turn{position:absolute;display:flex;align-items:center;text-align:left;gap:12px;white-space:nowrap;height:34px;padding:0 8px 0 9px;border-radius:9px;color:var(--text);letter-spacing:.05px;font-size:13px}
 .turn:hover,.turn:focus-visible{color:var(--ink);background:var(--hover)}
@@ -76,3 +76,14 @@ ul{padding-left:18px;font-size:12px}
 #world.tiny .project .dot{background:var(--ink)}
 path.group{stroke-width:1.15}
 #menu button{white-space:nowrap;overflow:hidden}
+.turn.on-route:not(.selected) .dot{border-color:var(--accent)}
+.turn.pending{color:var(--dim);font-size:12px}
+.turn.pending .dot{background:var(--paper);border-style:dashed}
+.turn.pending.selected{color:var(--ink)}
+@media(prefers-reduced-motion:no-preference){
+  .turn.generating .dot{animation:pulse 1.8s ease-in-out infinite alternate}
+  @keyframes pulse{from{opacity:.46}to{opacity:1;box-shadow:0 0 0 4px var(--ring)}}
+}
+.repair{display:flex;gap:9px;align-items:flex-start;padding:8px 4px;cursor:pointer}
+.repair input{width:auto;flex:none;margin:4px 0;accent-color:var(--accent)}
+.repair small{display:block}

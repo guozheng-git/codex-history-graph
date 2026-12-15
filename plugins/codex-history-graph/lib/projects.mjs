@@ -16,11 +16,12 @@ export function projectMatcher(projects) {
       if (key) roots.set(key, roots.has(key) && roots.get(key) !== id ? null : id);
     }
   }
-  return thread => {
+  return (thread, exact=false) => {
     if (byId.has(thread.projectId)) return byId.get(thread.projectId);
     let key = pathKey(thread.cwd);
     while (key) {
       if (roots.has(key)) return byId.get(roots.get(key));
+      if (exact) break;
       const slash = key.lastIndexOf('/');
       if (slash < 0 || key === '/') break;
       key = key.slice(0, slash) || '/';

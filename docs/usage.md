@@ -6,7 +6,7 @@
 
 1. **Open the graph** in a local conversation by asking Codex to use `$history-graph`. Press G to see projects, then click a chat. 打开图谱，按 G 进入总览。项目按工作目录分组，单击项目名称可以折叠。单击会话可以展开问答。
 2. **Find a turn** by hovering over the nodes. Right-click a completed turn and choose **从这里分支**. 悬停查看摘要。在已完成的问答节点上右键，选择“从这里分支”。
-3. **Ask a follow-up in Codex**. The fork includes the chosen turn. It initially shares the existing nodes. A new node appears when the branch adds a turn. 分支包含所选轮次，之后的问答不会带入。插件不会代发问题。新分支有了独立问答才会在图上分开。
+3. **Ask a follow-up in Codex**. The fork includes the chosen turn. It initially shares the existing nodes. A new node appears when the branch adds a turn. 分支包含所选轮次，之后的问答不会带入。插件不会代发问题。首次追问前，点击空心的“待追问”节点可重开新分支。
 4. **Compare paths**. Use G to return to the overview. The floating panel can follow navigation initiated from the graph. It does not infer focus from background chat activity. 回到总览可以切换路径，悬浮窗能跟随图谱发起的会话导航，无法可靠感知原生侧栏的手动切换。
 
 ![Illustrated example · 分支追问示意](images/walkthrough.gif)
@@ -16,7 +16,7 @@
 | Command | Result |
 | --- | --- |
 | G | Toggle the project overview · 切换总览 |
-| Wheel or pinch · 滚轮或捏合 | Zoom out to sessions, zoom in over a session to expand it · 缩小看总览，指向会话放大进入 |
+| Wheel or pinch · 滚轮或捏合 | Zoom the tree. Use G for the overview · 多分支缩小仍保留整棵树，按 G 看总览 |
 | Drag · 拖动 | Pan the graph · 平移 |
 | Double-click empty space or 0 | Fit the graph · 双击空白处或按 0 适应画布 |
 | + / − | Zoom · 缩放 |
@@ -41,6 +41,12 @@ Right-click the blank canvas and choose **在悬浮窗打开**. Move the panel b
 
 右键空白处选择“在悬浮窗打开”。拖动标题栏改变位置，拖边缘改变大小。关闭按钮只隐藏窗口，菜单栏图标可以唤回。退出助手请右键选择“退出悬浮窗”。退出悬浮窗不会关闭仍在使用的图谱服务。
 
+## Branches · 分支与项目修复
+
+- Related active chats share one tree. The highlighted path follows your selection. Zoom, pan and folds are kept per tree while the panel stays open. Press **0** to fit the entire tree. 同源活动会话共用一棵树，选中路径高亮。当前窗口保留每棵树的缩放、位置和折叠状态，按 **0** 查看全树。
+- **打开已有分支** reopens the same ID. An accepted navigation request does not prove the desktop has switched chats. **重新核验** checks the saved fork without creating another. 若跳转后仍看到原会话，点“打开已有分支”。核验失败后可重试，不会新建分支。
+- New forks use the parent project when available. If both chats share the same directory and it exactly matches a unique project root, that project can fill a missing assignment. Existing forks need explicit confirmation via **修复分支项目归属** on the blank canvas. The preview expires in five minutes. 新分支沿用原项目。旧会话缺少项目 ID 时，仅接受父子目录相同且精确匹配唯一项目根目录的情况。右键空白处预览旧分支，勾选要修改的分支，五分钟内确认。已分配的项目会保留。
+
 ## Limits · 边界
 
-The graph shows up to 4,000 turns per conversation and 24 related chats in one family. When a historical branch point is unknown, the path may appear separately. 单个会话最多加载 4,000 轮，同一会话家族最多 24 条会话。无法确认旧分支来源时保留独立路径。总览分页读取会话，归档默认隐藏。
+The graph shows up to 4,000 turns per conversation. When a historical branch point is unknown, the path may appear separately. 单个会话最多加载 4,000 轮。无法确认旧分支来源时保留独立路径。总览分页读取会话，归档默认隐藏。

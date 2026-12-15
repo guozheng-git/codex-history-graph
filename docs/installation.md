@@ -17,12 +17,12 @@ Use Node.js 24+ and a recent Codex CLI. Sign in to the account whose local conve
 
 ## GitHub
 
-Keep `--ref v0.4.0` to install that release. Omit it to track the default branch.
+Keep `--ref v0.5.0` to install that release. Omit it to track the default branch.
 
-以下命令安装 v0.4.0。若希望跟随默认分支，去掉 `--ref v0.4.0`。与下面 ZIP 方式二选一。
+以下命令安装 v0.5.0。若希望跟随默认分支，去掉 `--ref v0.5.0`。与下面 ZIP 方式二选一。
 
 ```sh
-codex plugin marketplace add guozheng-git/codex-history-graph --ref v0.4.0
+codex plugin marketplace add guozheng-git/codex-history-graph --ref v0.5.0
 codex plugin add codex-history-graph@history-graph
 codex plugin list --marketplace history-graph --json
 ```

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- Keep related active conversations in one tree. Show pending forks, highlight the selected path and retain the viewport and manual folds when switching branches.
+- Verify the parent and turn boundary after a fork. Reopen the same chat if the desktop cannot confirm navigation.
+- Carry project assignments to new forks. Preview and confirm repairs for unassigned older branches.
+- Resolve missing parent IDs from thread details, remove the 24-chat cap and reuse unchanged turn summaries during refresh.
+
 ## 0.4.0
 
 - Show Codex project names in the overview and picker. Resolve older sessions by matching their working directory to the most specific project root.

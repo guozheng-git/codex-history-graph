@@ -22,14 +22,14 @@ export function assertDAG(nodes, edges) {
   return true;
 }
 
-export function buildGraph(threads, histories, branches = [], references = [], favorites = {}) {
+export function buildGraph(threads, histories, branches = [], references = [], favorites = {}, projectTurn = publicTurn) {
   const byId = new Map(threads.map(t => [t.id, t])); const branchMap = new Map(branches.map(b => [b.childThreadId, b]));
   const maps = new Map(); const nodes = []; const edges = []; const warnings = []; const visiting = new Set();
   const visit = thread => {
     if (maps.has(thread.id)) return maps.get(thread.id);
     if (visiting.has(thread.id)) throw new Error('会话来源包含循环'); visiting.add(thread.id);
     const turns = histories.get(thread.id) || []; const branch = branchMap.get(thread.id);
-    const parent = byId.get(branch?.parentThreadId || thread.forkedFromId);
+    const parent = byId.get(thread.forkedFromId || branch?.parentThreadId);
     const parentMap = parent ? visit(parent) : new Map(); const parentTurns = parent ? histories.get(parent.id) || [] : [];
     const mapping = new Map(); let previous = null; let prefix = true; let shared = 0;
     for (let i = 0; i < turns.length; i++) {
@@ -38,17 +38,23 @@ export function buildGraph(threads, histories, branches = [], references = [], f
       const inherited = prefix && parentTurns[i]?.id === turn.id && parentMap.has(turn.id);
       if (inherited) { mapping.set(turn.id, parentMap.get(turn.id)); previous = parentMap.get(turn.id); shared++; continue; }
       prefix = false;
-      if (!previous && branch) previous = parentMap.get(branch.parentTurnId) || null;
+
       const id = nodeKey(thread.id, turn.id); mapping.set(turn.id, id);
-      nodes.push({ ...publicTurn(turn), id, turnId: turn.id, threadId: thread.id, threadName: thread.name || thread.preview || '未命名会话', index: i + 1, favorite: !!favorites[id], isLatest: i === turns.length - 1 });
+      nodes.push({ ...projectTurn(turn), id, turnId: turn.id, threadId: thread.id, threadName: thread.name || thread.preview || '未命名会话', index: i + 1, favorite: !!favorites[id], isLatest: i === turns.length - 1 });
       if (previous) edges.push({ from: previous, to: id, type: previous.startsWith(thread.id + ':') ? 'sequence' : 'branch' });
       previous = id;
     }
-    if (parent && !shared && !branch) warnings.push(`「${thread.name || thread.id}」的旧分叉位置未知，保留为独立路径。`);
+    if (parent && turns.length && shared === turns.length) {
+      const id='pending:'+thread.id;
+      nodes.push({id,threadId:thread.id,threadName:thread.name || '新分支',pending:true,
+        user:'',preview:'',index:shared,status:'pending'});
+      edges.push({from:previous,to:id,type:'branch'});
+    }
+    if (parent && !shared) warnings.push(`「${thread.name || thread.id}」的旧分叉位置未知，保留为独立路径。`);
     maps.set(thread.id, mapping); visiting.delete(thread.id); return mapping;
   };
   for (const thread of threads) visit(thread);
-  const valid = new Set(nodes.map(n => n.id));
+  const valid = new Set(nodes.filter(n=>!n.pending).map(n => n.id));
   for (const edge of references) {
     if (!valid.has(edge.from) || !valid.has(edge.to)) continue;
     try { assertDAG(nodes, [...edges, edge]); edges.push({ ...edge, type: 'reference' }); } catch { warnings.push('已忽略一条失效或成环的手动关联。'); }
@@ -56,5 +62,9 @@ export function buildGraph(threads, histories, branches = [], references = [], f
   assertDAG(nodes, edges);
   const memberships = {};
   for (const [threadId, map] of maps) for (const id of map.values()) (memberships[id] ||= []).push(threadId);
-  return { nodes, edges, warnings, memberships, threadTips: Object.fromEntries([...maps].map(([id, map]) => [id, [...map.values()].at(-1)])) };
+  const pending={};
+  for(const node of nodes)if(node.pending){
+    memberships[node.id]=[node.threadId];pending[node.threadId]=node.id;
+  }
+  return { nodes, edges, warnings, memberships, pending, threadTips: Object.fromEntries([...maps].map(([id, map]) => [id, [...map.values()].at(-1)])) };
 }

@@ -54,7 +54,7 @@ test('MCP entrypoints and inline resource require no API token, unsupported tool
     child.stdin.write(JSON.stringify({jsonrpc:'2.0',id:++id,method,params})+'\n');
     const {result}=JSON.parse((await reply)[0]);return result;
   }
-  assert.equal((await call('initialize',{protocolVersion:'2025-11-25'})).serverInfo.version,'0.4.0');
+  assert.equal((await call('initialize',{protocolVersion:'2025-11-25'})).serverInfo.version,'0.5.0');
   const {tools}=await call('tools/list');
   assert.deepEqual(tools[0]._meta['openai/ui'].entrypoints.map(e=>e.type),['global','thread']);
   assert.ok(tools.every(t=>t._meta.ui.visibility.join()==='app'));

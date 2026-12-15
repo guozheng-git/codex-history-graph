@@ -27,9 +27,10 @@ export class DemoRPC {
     if (method === 'thread/fork') {
       const source = this.histories.get(params.threadId); const index = source.findIndex(t => t.id === params.lastTurnId);
       if (index < 0) throw new Error('分叉节点不存在');
-      const child = { ...thread, id: `demo-${Date.now()}`, name: '新分支', forkedFromId: thread.id };
+      const child = { ...thread, id: `demo-${crypto.randomUUID()}`, name: '新分支', forkedFromId: thread.id };
       this.threads.push(child); this.histories.set(child.id, source.slice(0, index + 1)); return { thread: child };
     }
+    if (method === 'thread/metadata/update') { thread.projectId=params.projectId;return {thread}; }
     if (method === 'thread/name/set') { thread.name = params.name; return {}; }
     if (method === 'thread/archive' || method === 'thread/unarchive') { thread.archived = method === 'thread/archive'; return {}; }
     throw new Error(`演示模式不支持 ${method}`);

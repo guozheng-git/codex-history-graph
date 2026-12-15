@@ -100,7 +100,11 @@ try {
   assert.equal((await request('catalog')).threads.length,2);
   assert.equal((await request('graph?threadId=demo-main')).nodes.length,5);
   const fork=await request('fork',{threadId:'demo-main',turnId:'turn-2',requestId:'install-check'});
-  assert.equal((await request('graph?threadId='+fork.threadId)).threadTips[fork.threadId],'demo-main:turn-2');
+  assert.equal(fork.verified,true);
+  const family=await request('graph?threadId='+fork.threadId);
+  assert.equal(family.threadTips[fork.threadId],'demo-main:turn-2');
+  assert.equal(family.threads.length,3);
+  assert.equal(family.nodes.filter(n=>n.pending).length,1);
   await request('label',{id:'demo-main:turn-1',label:'Sample'});
   await launch('--demo','--stop');
   const restart=new URL(await launch('--demo'));

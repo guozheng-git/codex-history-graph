@@ -1,3 +1,4 @@
+import { eachLimited, resolveFamily, verifyFork, inheritProject } from './tree.mjs';
 import { buildGraph, assertDAG, publicTurn } from './graph.mjs';
 import { readProjects } from './projects.mjs';
 import { checkConsistency } from './consistency.mjs';
@@ -5,6 +6,7 @@ import { checkConsistency } from './consistency.mjs';
 export class GraphService {
   constructor(rpc, store, { demo = false } = {}) {
     this.rpc = rpc; this.store = store; this.demo = demo; this.known = new Map();
+    this.parents = new Map(); this.summaries = new Map();
     this.archived = new Set(); this.locks = new Set();
     rpc.on('request', request => rpc.reject(request.id));
   }
@@ -16,7 +18,7 @@ export class GraphService {
       if (archived) this.archived.add(thread.id);
       else this.archived.delete(thread.id);
     }
-    return { threads: result.data.map(t => ({ id: t.id, name: t.name || t.preview?.slice(0, 80) || '未命名会话', cwd: t.cwd, projectId: t.projectId, updatedAt: t.updatedAt, status: t.status, forkedFromId: t.forkedFromId, archived })), nextCursor: result.nextCursor, demo: this.demo, connected: true };
+    return { threads: result.data.map(t => ({ id: t.id, name: t.name || t.preview?.slice(0, 80) || '未命名会话', cwd: t.cwd, createdAt: t.createdAt, projectId: t.projectId, updatedAt: t.updatedAt, status: t.status, forkedFromId: t.forkedFromId, archived })), nextCursor: result.nextCursor, demo: this.demo, connected: true };
   }
   async searchable(page, force = false) {
     // Keep project lookups out of the polling loop and read local edits after
@@ -28,7 +30,7 @@ export class GraphService {
         .finally(() => { this.projectsUntil = Date.now() + 60000; this.projectRequest = null; });
       await this.projectRequest;
     }
-    const threads = page.threads.map(t => ({...t, ...this.matchProject?.(t)}));
+    const threads = page.threads.map(t => ({...t, forkedFromId: t.forkedFromId || this.parents.get(t.id), ...this.matchProject?.(t)}));
     const visible = new Map(threads.map(t => [t.id, t]));
     for (const [id, label] of Object.entries(this.store.get('labels', {}))) {
       const separator = id.indexOf(':');
@@ -39,7 +41,10 @@ export class GraphService {
     return {...page, threads};
   }
   async read(threadId) {
-    await this.rpc.connect(); const { thread } = await this.rpc.request('thread/read', { threadId }); this.known.set(thread.id, thread); return thread;
+    await this.rpc.connect(); const { thread } = await this.rpc.request('thread/read', { threadId, includeTurns:false });
+    if (thread.id!==threadId) throw Error('会话标识不匹配');
+    this.parents.set(thread.id, thread.forkedFromId || null);
+    this.known.set(thread.id, thread); return thread;
   }
   async turns(threadId, itemsView = 'full') {
     const turns = []; let cursor = null;
@@ -49,38 +54,32 @@ export class GraphService {
     }
     throw new Error('该会话超过 4000 轮，MVP 暂不加载；请选择较短的会话。');
   }
-  branches() { return this.store.list('branch:').map(row => row.value); }
-  async family(threadId) {
-    let root = await this.read(threadId); const seen = new Set([root.id]);
-    const branches = this.branches();
-    for (let i = 0; i < 20; i++) {
-      const parentId = branches.find(b => b.childThreadId === root.id)?.parentThreadId || root.forkedFromId;
-      if (!parentId || seen.has(parentId)) break;
-      try { root = await this.read(parentId); seen.add(root.id); } catch { break; }
-    }
-    // Resolve saved children only if active. Archived branches stay in the picker.
-    for (const branch of branches) if (!this.known.has(branch.childThreadId)) {
-      const result = await this.rpc.request('thread/list', {includedThreadIds:[branch.childThreadId], currentAccountOnly:true, archived:false});
-      const child = result.data.find(t=>t.id===branch.childThreadId);
-      if (child) this.known.set(child.id, child);
-    }
-    const family = [root]; const included = new Set([root.id]);
-    for (let i = 0; i < family.length; i++) for (const thread of this.known.values()) {
-      const parent = branches.find(b => b.childThreadId === thread.id)?.parentThreadId || thread.forkedFromId;
-      if (parent === family[i].id && !included.has(thread.id) && (!this.archived.has(thread.id) || seen.has(thread.id))) { family.push(thread); included.add(thread.id); }
-    }
-    if (!included.has(threadId)) family.push(await this.read(threadId));
-    if (family.length > 24) throw new Error('此会话家族超过 24 条分支，MVP 暂不一次加载。');
-    return family;
-  }
-  async graph(threadId) {
-    const threads = await this.family(threadId); const histories = new Map();
-    for (const thread of threads) histories.set(thread.id, await this.turns(thread.id, 'summary'));
-    const graph = buildGraph(threads, histories, this.branches(), this.store.get('references', []), this.store.get('favorites', {}));
+  branches() { return this.store.list('branch:').map(row => row.value).filter(b=>b.verified!==false); }
+  async graph(threadId,active,incremental=false) {
+    const rows=active || [...this.known.values()].filter(t=>!this.archived.has(t.id));
+    const threads=await resolveFamily(this,threadId,rows);
+    const histories=new Map(), warnings=[];
+    const nextCache=new Map();
+    await eachLimited(threads,async t=>{
+      const cache=this.summaries.get(t.id);
+      const stable=t.status?.type!=='active' && t.updatedAt!=null;
+      try {
+        const turns=incremental && stable && cache?.updatedAt===t.updatedAt
+          ? cache.turns : (await this.turns(t.id,'summary')).map(publicTurn);
+        histories.set(t.id,turns);
+        if(stable)nextCache.set(t.id,{updatedAt:t.updatedAt,turns});
+      }catch(error){
+        if(t.id===threadId)throw error;
+        warnings.push('部分分支未能加载，请刷新图谱');
+      }
+    });
+    this.summaries=nextCache;
+    const graph = buildGraph(threads, histories, this.branches(), this.store.get('references', []), this.store.get('favorites', {}),turn=>turn);
 
+    graph.warnings.push(...warnings);
     const labels = this.store.get('labels', {});
     for (const node of graph.nodes) node.label = labels[node.id] || '';
-    return { ...graph, selectedThreadId: threadId, threads: threads.map(t => ({
+    return { ...graph, rootId:threads[0].id, selectedThreadId: threadId, threads: threads.map(t => ({
       id: t.id, name: t.name || t.preview?.slice(0, 60) || '未命名会话', archived: this.archived.has(t.id)
     })) };
   }
@@ -117,15 +116,35 @@ export class GraphService {
 
       const result = await this.rpc.request('thread/fork', { threadId, lastTurnId: turnId, excludeTurns: true });
       const child = result.thread; this.known.set(child.id, child);
-      this.store.set(`branch:${child.id}`, { childThreadId: child.id, parentThreadId: threadId, parentTurnId: turnId, createdAt: Date.now() });
+      const branch={requestId,childThreadId:child.id,parentThreadId:threadId,parentTurnId:turnId,createdAt:Date.now(),verified:false};
+      this.store.set(`branch:${child.id}`,branch);
       const response = { threadId: child.id };
       // Persist immediately: a failed rename must not create a duplicate fork on retry.
       this.store.set(`operation:${requestId}`, response);
+      const warnings=[];
+      try {
+        const detail=await verifyFork(this,branch);
+        branch.verified=true;
+        this.store.set(`branch:${child.id}`,branch);
+        await inheritProject(this,detail);
+      } catch(error){warnings.push(error.message)}
+      response.verified=branch.verified;
       try {
         await this.rpc.request('thread/name/set', { threadId: child.id, name: name?.trim() || `分支 · ${publicTurn(turn).user.slice(0, 32) || '历史节点'}` });
-      } catch (error) { response.warning = `分支已创建，后续操作未完成：${error.message}`; }
+      } catch(error){warnings.push('改名失败')}
+      if(warnings.length)response.warning='分支已创建，'+warnings.join('，');
       this.store.set(`operation:${requestId}`, response); return response;
     });
+  }
+  async retryCheck(id) {
+    const branch=this.store.get('branch:'+id);
+    if(!branch || branch.verified!==false)throw Error('没有待核验的分支');
+    const child=await verifyFork(this,branch);
+    this.store.set('branch:'+id,{...branch,verified:true});
+    const result={threadId:id,verified:true};
+    try { await inheritProject(this,child); } catch(error){ result.warning=error.message; }
+    if(branch.requestId)this.store.set('operation:'+branch.requestId,result);
+    return result;
   }
   async reference({ threadId, from, to, remove = false }) {
     const graph = await this.graph(threadId); const references = this.store.get('references', []);

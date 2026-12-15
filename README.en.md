@@ -30,7 +30,7 @@ node plugins/codex-history-graph/launch.mjs --demo --stop
 
 ## Branch without losing your place
 
-Press **G** to see sessions grouped by working directory. Click a session to explore its turns. Right-click a completed turn and choose **从这里分支** (Fork here). Ask the follow-up in the new Codex chat. The graph draws the new branch once it has its own turn.
+Press **G** to see sessions grouped by working directory. Click a session to explore its turns. Right-click a completed turn and choose **从这里分支** (Fork here). Ask the follow-up in the new Codex chat. The first new turn replaces the pending marker.
 
 ![Illustrated walkthrough of zooming out to all sessions, opening a chat, forking at the title index and asking about fuzzy matching](docs/images/walkthrough.gif)
 
@@ -45,6 +45,10 @@ Press **G** to see sessions grouped by working directory. Click a session to exp
 | Manage labels, favorites and references | Right-click a turn |
 
 Search a custom turn title from any graph or the overview. Selecting a match focuses that turn in the graph and opens its active conversation. Question and answer excerpts are searchable only in the current graph.
+
+## Conversation trees in v0.5.0
+
+Open any active branch to see the whole recognized tree. An empty fork is labeled **待追问** until its first new turn. If the desktop app does not confirm a switch, choose **打开已有分支** to reopen that chat. Right-click the canvas and select **修复分支项目归属** to preview unassigned forks before confirming a project repair.
 
 ## Keep the graph in view
 
@@ -63,6 +67,7 @@ Right-click the canvas and choose **在悬浮窗打开**. The macOS panel rememb
 
 ```sh
 node --test test/*.test.mjs
+node scripts/verify-tree.mjs
 node scripts/verify-install.mjs
 ```
 

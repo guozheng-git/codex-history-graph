@@ -13,7 +13,7 @@ export function layout(graph, collapsed, width) {
   const stack = roots.map(n => ({ id:n.id, level:0, depth:0 })).reverse();
   const owners = new Set(graph.nodes.map(n=>n.threadId));
   const active = graph.threads.filter(t=>owners.has(t.id));
-  const columns = width >= 460 && active.length > 1 && active.length <= 4;
+  const columns = width >= 460 && active.length > 1 && active.length <= 4 && width >= active.length*160+44;
   const span = Math.min(224, Math.max(160, (width - 44) / active.length));
   const lanes = new Map(active.map((t,i) => [t.id,i]));
   const owner = new Map(graph.nodes.map(n => [n.id,n.threadId]));
@@ -49,6 +49,7 @@ export function edgePath(a,b,type,columns) {
 }
 
 export function titleFor(node) {
+  if(node.pending)return '待追问 · '+node.threadName.replace(/^分支 · /,'');
   if(node.label) return node.label;
   const raw = (node.user || node.preview || '').replace(/[*#`]+/g,'').trim();
   const line = raw.split('\n').find(Boolean) || '';

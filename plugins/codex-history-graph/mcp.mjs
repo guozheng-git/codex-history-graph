@@ -12,7 +12,7 @@ async function page(){
   return html.replace('<link rel="stylesheet" href="/style.css">',()=>'<style>'+style+'</style>')
     .replace('<script type="module" src="/app.js"></script>',()=>'<script type="module">'+script+'</script>');
 }
-const allowed={graph_read:['catalog','graph','threads','consistency'],graph_action:['open','float','label','favorite','rename','archive','reference','fork']};
+const allowed={graph_read:['repairs','catalog','graph','threads','consistency'],graph_action:['repair','verify','open','float','label','favorite','rename','archive','reference','fork']};
 const tools=[{name:'history_graph',title:'对话图谱',description:'打开本机的极简对话图谱。',inputSchema:{type:'object',properties:{},additionalProperties:false},
   annotations:{readOnlyHint:true,openWorldHint:false},_meta:{ui:{resourceUri:uri,visibility:['app']},'openai/ui':{entrypoints:[{type:'global'},{type:'thread'}]}}},
   ...Object.entries(allowed).map(([name,choices])=>({name,description:name==='graph_read'?'读取本机图谱索引或所选节点':'执行用户在图谱中选择的操作',
@@ -43,7 +43,7 @@ async function invoke({name,arguments:args}){
 }
 async function handle({method,params}){
   switch(method){
-    case 'initialize':return {protocolVersion:params.protocolVersion,serverInfo:{name:'history-graph',version:'0.4.0'},capabilities:{tools:{},resources:{}}};
+    case 'initialize':return {protocolVersion:params.protocolVersion,serverInfo:{name:'history-graph',version:'0.5.0'},capabilities:{tools:{},resources:{}}};
     case 'ping':return {};
     case 'tools/list':return {tools};
     case 'resources/list':return {resources:[resource]};

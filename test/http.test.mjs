@@ -37,6 +37,7 @@ test('HTTP flow: local authorization, real DAG endpoints, rename, archive, fork 
   assert.equal((await request('fork', {...params,prompt:'should never send'})).status,400);
   assert.equal((await request('send',{threadId:'demo-main',prompt:'test'})).status,404);
   const fork = await request('fork',params); assert.equal(fork.status,200);
+  assert.equal(fork.value.verified,true);
   const childId = fork.value.threadId;
   assert.equal((await request('catalog')).value.threads.length,3);
   assert.equal((await request('rename', { threadId: childId, name: '测试分支' })).status, 200);
@@ -46,4 +47,23 @@ test('HTTP flow: local authorization, real DAG endpoints, rename, archive, fork 
   assert.equal((await request('threads?archived=true')).value.threads[0].name, '测试分支');
   assert.equal((await request('archive', { threadId: childId, archived: false })).status, 200);
   assert.ok((await request('catalog')).value.threads.some(t=>t.id===childId));
+});
+
+test('HTTP repair requires a preview token and selected IDs, navigation can be unconfirmed',async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'graph-tree-http-'));
+  const app=await createApp({demo:true,port:0,dataDir:dir});
+  t.after(async()=>{await app.close();await rm(dir,{recursive:true,force:true})});
+  app.rpc.threads[0].projectId='sample';
+  const request=async(path,payload)=>{
+    const response=await fetch(new URL('/api/'+path,app.url),{
+      headers:{'X-Graph-Token':app.token},method:payload?'POST':'GET',body:JSON.stringify(payload)
+    });
+    return response.json();
+  };
+  const {items,token}=await request('repairs');
+  assert.equal(items.length,1);
+  assert.equal((await request('open',{threadId:'demo-branch'})).confirmed,false);
+  assert.ok((await request('repair',{token})).error);
+  assert.equal((await request('repair',{token,ids:['demo-branch']})).updated,1);
+  assert.equal((await request('repairs')).items.length,0);
 });

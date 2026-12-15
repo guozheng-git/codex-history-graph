@@ -1,3 +1,4 @@
+import {previewRepairs,applyRepairs} from './lib/tree.mjs';
 import http from 'node:http';
 import {dataRoot, version} from './lib/runtime.mjs';
 import { Catalog } from './lib/catalog.mjs';
@@ -55,7 +56,14 @@ export async function createApp({ demo = false, port = 0, dataDir = dataRoot(), 
           const page=await service.list({ archived: url.searchParams.get('archived') === 'true', cursor: url.searchParams.get('cursor') });
           return json(res,200,await service.searchable(page));
         }
-        if (req.method === 'GET' && url.pathname === '/api/graph') return json(res, 200, await service.graph(textValue(url.searchParams.get('threadId'), '会话 ID')));
+        if (req.method === 'GET' && url.pathname === '/api/graph') {
+          const {threads}=await catalog.get();
+          return json(res,200,await service.graph(textValue(url.searchParams.get('threadId'),'会话 ID'),threads,url.searchParams.has('incremental')));
+        }
+        if (req.method === 'GET' && url.pathname === '/api/repairs') {
+          const {threads}=await catalog.get(true);
+          return json(res,200,await previewRepairs(service,threads));
+        }
         if (req.method === 'GET' && url.pathname === '/api/consistency') return json(res, 200, await service.consistency(textValue(url.searchParams.get('threadId'), '会话 ID'), textValue(url.searchParams.get('turnId'), '轮次 ID')));
 
         if (req.method === 'POST') {
@@ -75,12 +83,20 @@ export async function createApp({ demo = false, port = 0, dataDir = dataRoot(), 
               if (input.prompt !== undefined) throw new Error('请在 Codex 原生聊天中追问');
               if (input.name) textValue(input.name, '名称');
               {const result=await service.fork(input);catalog.invalidate();return json(res,200,result)}
+            case '/api/repair': {
+              const {threads}=await catalog.get(true);
+              const result=await applyRepairs(service,threads,textValue(input.token,'确认标识'),input.ids);
+              catalog.invalidate();
+              return json(res,200,result);
+            }
+            case '/api/verify':
+              return json(res,200,await service.retryCheck(textValue(input.threadId,'会话 ID')));
             case '/api/open': {
               const id = textValue(input.threadId, '会话 ID');
               if (!service.known.has(id)) throw new Error('请先加载该会话');
-              if (!demo) await navigate(id);
+              const receipt=demo?null:await navigate(id);
               publish(id,input.node);
-              return json(res, 200, { demo, threadId: id });
+              return json(res, 200, { demo, threadId: id, confirmed:receipt?.activeThreadId===id });
             }
             case '/api/label':
               if (typeof input.label !== 'string' || input.label.length > 100) throw new Error('标题过长');
