@@ -56,6 +56,7 @@ export async function createApp({ demo = false, port = 0, dataDir = dataRoot(), 
         }
         if (req.method === 'GET' && url.pathname === '/api/threads') {
           const page=await service.list({ archived: url.searchParams.get('archived') === 'true', cursor: url.searchParams.get('cursor') });
+          await catalog.locate(page.threads);
           return json(res,200,await service.searchable(page));
         }
         if (req.method === 'GET' && url.pathname === '/api/graph') {

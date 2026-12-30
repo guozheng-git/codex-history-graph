@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.2
+
+- Fix sessions remaining in an old project after a move in Codex. The graph checks thread metadata even when the list and timestamp are unchanged.
+- Keep overview, search and pinned-node context aligned. Discard file-check indicators tied to the old workspace. No layout or native project changes.
+
 ## 0.5.1
 
 - Pin turns across active chats independently of favorites. The top area disappears when empty and scrolls separately after at most three rows.

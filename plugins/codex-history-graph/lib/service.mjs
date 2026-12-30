@@ -40,8 +40,8 @@ export class GraphService {
     }
     return {...page, threads};
   }
-  async read(threadId) {
-    await this.rpc.connect(); const { thread } = await this.rpc.request('thread/read', { threadId, includeTurns:false });
+  async read(threadId, timeout) {
+    await this.rpc.connect(); const { thread } = await this.rpc.request('thread/read', { threadId, includeTurns:false }, timeout);
     if (thread.id!==threadId) throw Error('会话标识不匹配');
     this.parents.set(thread.id, thread.forkedFromId || null);
     this.known.set(thread.id, thread); return thread;

@@ -4,12 +4,18 @@
 
 ## First branch · 第一次分支
 
-1. **Open the graph** in a local conversation by asking Codex to use `$history-graph`. Press G to see projects, then click a chat. 打开图谱，按 G 进入总览。项目按工作目录分组，单击项目名称可以折叠。单击会话可以展开问答。
+1. **Open the graph** in a local conversation by asking Codex to use `$history-graph`. Press G to see projects, then click a chat. 打开图谱，按 G 进入总览。会话按所属项目或工作目录分组，单击项目名称可以折叠。单击会话可以展开问答。
 2. **Find a turn** by hovering over the nodes. Right-click a completed turn and choose **从这里分支**. 悬停查看摘要。在已完成的问答节点上右键，选择“从这里分支”。
 3. **Ask a follow-up in Codex**. The fork includes the chosen turn. It initially shares the existing nodes. A new node appears when the branch adds a turn. 分支包含所选轮次，之后的问答不会带入。插件不会代发问题。首次追问前，点击空心的“待追问”节点可重开新分支。
 4. **Compare paths**. Use G to return to the overview. The floating panel can follow navigation initiated from the graph. It does not infer focus from background chat activity. 回到总览可以切换路径，悬浮窗能跟随图谱发起的会话导航，无法可靠感知原生侧栏的手动切换。
 
 ![Illustrated example · 分支追问示意](images/walkthrough.gif)
+
+## Moving a chat · 移动会话
+
+After moving a chat in Codex, return to the graph or right-click the empty canvas and choose **刷新图谱**. While visible and idle, the graph also checks locations about once a minute. It keeps each chat’s pins, labels and branch links. If several projects share a root and no assignment is available, the graph groups by directory.
+
+在 Codex 里移动会话后，切回图谱即可核对归属，也可以右键画布空白处选择**刷新图谱**。图谱可见且空闲时约每分钟复核一次。钉住、收藏、自定义标题及分支关系都会保留。多个项目共享同一路径且没有明确项目 ID 时，图谱按目录分组。正常同步无需使用“修复分支项目归属”。
 
 ## Controls · 快捷操作
 

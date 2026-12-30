@@ -107,7 +107,9 @@ function togglePins(){
   if(!pins.count){toast('右键问答节点，选择「钉在顶部」');return}
   return pins.toggle();
 }
-function toast(text,action,fn,ttl=4000) {
+let fileNoticeThread;
+function toast(text,action,fn,ttl=4000,checkThread) {
+  fileNoticeThread=checkThread;
   clearTimeout(noticeTimer);
   const box=$('toast'); box.replaceChildren(document.createTextNode(text));
   if(action) box.append(button(action,()=>{box.hidden=true;return fn()}));
@@ -255,7 +257,7 @@ async function check(node,show=false){
   if(run!==currentCheck || !graph || !nodeById(node.id))return;
   checks.set(cacheKey,r);flag(node);
   if(show)showFiles(r);
-  else if(r.status==='changed' && selected===node.id)toast('此后文件有变化','查看',()=>showFiles(r),5200);
+  else if(r.status==='changed' && selected===node.id)toast('此后文件有变化','查看',()=>showFiles(r),5200,id);
 }
 function modal(title,...children){
   clearMenu();dialog.querySelector('h2').textContent=title;content.replaceChildren(...children);
@@ -665,11 +667,31 @@ view.addEventListener('gesturechange',e=>{e.preventDefault();zoomTo(gestureZoom*
 window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{draw();fit(true)},100)});
 
 // Follow only explicit graph navigation in the companion, never infer focus from recency.
-let polling=false,started=false;
+let polling=false,started=false,focusTimer,needsLocationCheck=false,indexRequest=0;
+// The overview, picker and pin hints use the same catalog. Drop only file
+// results tied to a previous workspace, leaving folds and selection intact.
+function clearMovedChecks(next){
+  const previous=new Map(catalog.map(t=>[t.id,t]));
+  const moved=new Set();
+  for(const t of next){
+    const old=previous.get(t.id);
+    if(old && (old.cwd!==t.cwd || old.projectId!==t.projectId))moved.add(t.id);
+  }
+  if(!moved.size)return;
+  hideHint();
+  for(const k of checks.keys())if(moved.has(k.split('|')[0]))checks.delete(k);
+  if(graph && !isMap() && graph.threads.some(t=>moved.has(t.id))){
+    currentCheck++;
+    for(const n of graph.nodes)if(!n.pending && moved.has(source(n)))flag(n);
+    if(moved.has(fileNoticeThread))$('toast').hidden=true;
+  }
+}
 async function syncIndex(force=false){
-  const version=pinVersion;
+  const version=pinVersion,requestId=++indexRequest;
   const result=await api('catalog'+(force?'?force=1':''));
+  if(requestId!==indexRequest)return {changed:false};
   const changed=JSON.stringify(catalog)!==JSON.stringify(result.threads);
+  if(changed)clearMovedChecks(result.threads);
   catalog=result.threads;demo=result.demo;
   if(version===pinVersion)renderPins(result.pins);
   return {changed,focus:result.focus};
@@ -678,7 +700,9 @@ async function poll(){
   if(polling||busy||pins.dragging||loadingMap||!started||!menu.hidden||dialog.open||document.hidden||pointers.size||!token)return;
   polling=true;
   try{
-    const {changed,focus}=await syncIndex();
+    const force=needsLocationCheck;
+    needsLocationCheck=false;
+    const {changed,focus}=await syncIndex(force);
     if(panel && focus && observed!==focus.sequence){
       observed=focus.sequence;
       if(!isMap() && (thread!==focus.threadId || (focus.node && selected!==focus.node))){
@@ -695,7 +719,7 @@ async function poll(){
 async function boot(){
   if(!token){empty('请通过 History Graph 插件打开图谱。');return}
   panel?.postMessage('ready');
-  const {focus}=await syncIndex();
+  const {focus}=await syncIndex(true);
   observed=focus?.sequence || 0;
   thread=request.get('thread') || embedded?.thread || focus?.threadId || catalog[0]?.id;
   if(request.get('scope')==='all' || (embedded && !embedded.thread) || !thread)showAll();
@@ -703,5 +727,12 @@ async function boot(){
 }
 boot().catch(error=>empty(error.message)).finally(()=>started=true);
 setInterval(poll,panel?5000:12000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
-window.addEventListener('focus',poll);
+function onResume(){
+  if(!started || document.hidden)return;
+  // macOS may send both focus and visibility events for one activation.
+  needsLocationCheck=true;
+  clearTimeout(focusTimer);
+  focusTimer=setTimeout(poll,250);
+}
+document.addEventListener('visibilitychange',onResume);
+window.addEventListener('focus',onResume);

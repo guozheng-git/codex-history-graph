@@ -27,7 +27,7 @@ The check cannot establish that a future GitHub URL is reachable, that a desktop
 4. Produce a source ZIP with the marketplace manifest at the expected location.
 
 ```sh
-git archive --format=zip --prefix=codex-history-graph-0.5.1/ -o ../codex-history-graph-v0.5.1.zip v0.5.1
+git archive --format=zip --prefix=codex-history-graph-0.5.2/ -o ../codex-history-graph-v0.5.2.zip v0.5.2
 ```
 
 5. Try the published command with the actual repository owner in a separate profile. Make sure the user can open the graph and that the fallback skill works.
